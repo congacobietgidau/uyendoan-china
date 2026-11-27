@@ -151,7 +151,7 @@ begin
   if product_name is null or char_length(product_name) not between 1 and 160
     or requested_slug is null or char_length(requested_slug) not between 1 and 120
     or (requested_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' and requested_slug is distinct from old_slug)
-    or (coalesce(requested_category, '') not in ('boots', 'heels', 'socks', 'accessories', 'best-seller')
+    or (coalesce(requested_category, '') not in ('boots', 'clothes', 'heels', 'socks', 'accessories', 'best-seller')
         and requested_category is distinct from old_category)
     or (price is not null and (price not between 0 and 999999999 or price <> trunc(price)))
     or (heel is not null and (heel <= 0 or heel > 30 or heel <> round(heel, 1)))

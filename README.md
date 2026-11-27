@@ -1,6 +1,6 @@
 # Uyendoan China
 
-Cửa hàng boots, giày cao gót và phụ kiện cho dancer. Khách xem danh mục và liên hệ đặt hàng qua Zalo hoặc Facebook. Trang quản trị dùng Supabase Auth, PostgreSQL và Storage.
+Cửa hàng boots, quần áo và phụ kiện cho dancer. Khách xem danh mục và liên hệ đặt hàng qua Zalo hoặc Facebook. Trang quản trị dùng Supabase Auth, PostgreSQL và Storage.
 
 ## Xem thử trên máy
 

@@ -37,7 +37,7 @@ export function Storefront({ products, demo, error, english }: { products: Produ
     setShaft("");
     setSort("recent");
   }
-  const categoryEntries = ["all", "boots", "heels", "socks", "accessories", ...(products.some((p) => p.category === "best-seller") ? ["best-seller"] : []), ...extraCategories];
+  const categoryEntries = ["all", "boots", "clothes", "socks", "accessories", ...(products.some((p) => p.category === "best-seller") ? ["best-seller"] : []), ...extraCategories];
   return <>
     <DocumentLanguage english={english} />
     <header className="site-header"><div className="wrap masthead">
@@ -54,7 +54,7 @@ export function Storefront({ products, demo, error, english }: { products: Produ
         <div className="hero-copy">
           <p className="kicker">{l("Boots & phụ kiện cho dancer", "Boots & accessories for dancers")}</p>
           <h1>{l("Lên sàn.", "Own the")}<br /><em>{l("Lên chất.", "dance floor.")}</em></h1>
-          <p>{l("Chọn boots, giày cao gót và phụ kiện cho buổi tập hay đêm diễn của bạn.", "Find your boots, heels and accessories for rehearsal or show night.")}</p>
+          <p>{l("Chọn boots, quần áo và phụ kiện cho buổi tập hay đêm diễn của bạn.", "Find boots, clothes and accessories for rehearsal or show night.")}</p>
           <a className="button accent" href="#catalog">{l("Khám phá bộ sưu tập", "Explore the collection")}</a>
         </div>
         <div className="hero-photo"><ProductPhoto src="/catalog/boot-dai-15cm-2tang.webp" alt={l("Boots dài đen bóng, gót cao", "Tall black patent platform boots")} sizes="(max-width: 680px) 100vw, 55vw" priority /></div>
@@ -67,7 +67,7 @@ export function Storefront({ products, demo, error, english }: { products: Produ
             <button key={value} type="button" aria-pressed={value === category} onClick={() => { setCategory(value); setHeel(""); setShaft(""); }}>{value === "all" ? l("Tất cả", "All") : categoryLabel(value, english)}</button>)}</div>
           <div className="filters">
             <label>{l("Tìm sản phẩm", "Search")}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={l("Ví dụ: boots 15 cm", "e.g. 15 cm boots")} /></label>
-            {(category === "all" || category === "boots" || category === "heels") && heels.length > 0 &&
+            {(category === "all" || category === "boots") && heels.length > 0 &&
               <label>{l("Chiều cao gót", "Heel height")}<select value={heel} onChange={(event) => setHeel(event.target.value)}><option value="">{l("Mọi chiều cao", "Any height")}</option>{heels.map((height) => <option key={height} value={height}>{height} cm</option>)}</select></label>}
             {(category === "all" || category === "boots") && products.some((p) => shoeDetails(p).shaft) &&
               <label>{l("Kiểu boots", "Boot style")}<select value={shaft} onChange={(event) => setShaft(event.target.value)}><option value="">{l("Mọi kiểu", "Any style")}</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label[Number(english)]}</option>)}</select></label>}

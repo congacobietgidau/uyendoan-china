@@ -8,7 +8,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Uyendoan China · Boots & phụ kiện dancer", template: "%s | Uyendoan China" },
-  description: "Khám phá boots, giày cao gót và phụ kiện cho dancer. Tư vấn chọn cỡ và đặt hàng qua Zalo.",
+  description: "Khám phá boots, quần áo và phụ kiện cho dancer. Tư vấn chọn cỡ và đặt hàng qua Zalo.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

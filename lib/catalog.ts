@@ -1,5 +1,6 @@
 export const categories = {
   boots: ["Boots", "Boots"],
+  clothes: ["Quần áo", "Clothes"],
   heels: ["Giày cao gót", "Heels"],
   socks: ["Tất", "Socks"],
   accessories: ["Phụ kiện", "Accessories"],

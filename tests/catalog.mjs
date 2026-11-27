@@ -75,6 +75,8 @@ assert.deepEqual(await query("select public.catalog_is_admin() as allowed"), [{a
 await query(imageInsert, object);
 await assert.rejects(query(imageInsert, [object[0].replace("1111.webp","2222.webp"), object[1], '{"mimetype":"image/svg+xml"}']), {code:"42501"});
 const [{id}] = await save(draft);
+const [{id: clothesId}] = await save({ ...draft, slug:"ao-tap", name:"Áo tập", category:"clothes", images:[] });
+assert.deepEqual(await query("select category from products where id = $1",[clothesId]), [{category:"clothes"}]);
 assert.equal((await query("select count(*)::int as n from product_images where product_id=$1",[id]))[0].n, 2);
 await assert.rejects(save({ ...draft, id, revision:1, images: [pic, pic] }), {code:"22023"});
 await assert.rejects(save({ ...draft, id, revision:1, base_price:-1 }), {code:"22023"});
