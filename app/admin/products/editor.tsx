@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { categories, gallery, slugify, type Product } from "@/lib/catalog";
+import { categories, gallery, slugify, supportsShoeDetails, type Product } from "@/lib/catalog";
 import { ProductPhoto } from "@/app/components/product-photo";
 
 type Photo = { id: string; file?: File; url?: string };
@@ -47,6 +47,7 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [customSlug, setCustomSlug] = useState(!!product);
+  const [category, setCategory] = useState(product ? product.category ?? "" : "boots");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState("");
@@ -93,7 +94,7 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
     }
     saving.current = true;
     setBusy(true);
-    const uploaded: string[] = [];
+    const uploadPaths: string[] = [];
     let uncertain = false;
     let committed = false;
     try {
@@ -103,9 +104,10 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
         setProgress(`Đang tải ảnh ${i + 1}/${photos.length}…`);
         const image = await prepareImage(photo.file!);
         const path = `catalog/${photo.id}.webp`;
+        // The upload can finish on Storage even if the browser loses its response.
+        uploadPaths.push(path);
         const result = await db.storage.from(bucket).upload(path, image, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
         if (result.error) throw new Error("Tải ảnh chưa thành công. Kiểm tra kết nối, quyền và dung lượng.");
-        uploaded.push(path);
         images.push(db.storage.from(bucket).getPublicUrl(path).data.publicUrl);
       }
       setProgress("Đang lưu sản phẩm…");
@@ -129,8 +131,10 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
         setUnknown(true);
         setMessage("Chưa xác nhận được kết quả lưu. Mở danh sách để kiểm tra sản phẩm trước khi thử lại.");
       } else {
-        if (uploaded.length) await db.storage.from(bucket).remove(uploaded).catch(() => null);
-        setMessage(error instanceof Error ? error.message : "Không lưu được sản phẩm.");
+        const cleanupFailed = uploadPaths.length > 0 &&
+          await db.storage.from(bucket).remove(uploadPaths).then(({ error }) => !!error, () => true);
+        const detail = error instanceof Error ? error.message : "Không lưu được sản phẩm.";
+        setMessage(cleanupFailed ? `${detail} Chưa xác nhận được việc dọn ảnh tải dở.` : detail);
       }
     } finally {
       if (!committed) {
@@ -141,7 +145,8 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
     }
   }
 
-  const initialCategory = product ? product.category ?? "" : "boots";
+  const legacyCategory = product?.category ?? "";
+  const hasShoeDetails = supportsShoeDetails(category);
   return <>
     <Link className="breadcrumb" href="/admin/products">Danh sách sản phẩm</Link>
     <h1>{product ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm"}</h1>
@@ -150,13 +155,14 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
         <section className="panel" aria-label="Thông tin sản phẩm">
           <label>Tên sản phẩm<input required maxLength={160} value={name} onChange={(e) => { setName(e.target.value); if (!customSlug) setSlug(slugify(e.target.value)); }} /></label>
           <label>Đường dẫn sản phẩm<input required maxLength={120} value={slug} onChange={(e) => { setCustomSlug(true); setSlug(e.target.value); }} onBlur={() => { if (slug !== product?.slug) setSlug(slugify(slug)); }} /></label>
-          <div className="form-row"><label>Danh mục<select name="category" defaultValue={initialCategory}>
-            {!Object.hasOwn(categories, initialCategory) && <option value={initialCategory}>{initialCategory || "Chưa chọn"}</option>}
+          <div className="form-row"><label>Danh mục<select name="category" value={category} onChange={(event) => setCategory(event.target.value)}>
+            {product && !Object.hasOwn(categories, legacyCategory) &&
+              <option value={legacyCategory}>{legacyCategory || "Chưa chọn"}</option>}
             {Object.entries(categories).map(([key, value]) => <option value={key} key={key}>{value[0]}</option>)}
           </select></label>
           <label>Giá (₫)<input name="price" type="number" inputMode="numeric" min={0} max={999999999} step={1} placeholder="Để trống nếu cần báo giá" defaultValue={product?.base_price ?? ""} /></label></div>
-          <div className="form-row"><label>Chiều cao gót (cm)<input name="heel" type="number" inputMode="decimal" min="0.1" max={30} step="0.1" defaultValue={product?.heel_cm ?? ""} /></label>
-          <label>Kiểu boots<select name="shaft" defaultValue={product?.shaft ?? ""}><option value="">Chưa chọn</option><option value="short">Boots ngắn</option><option value="tall">Boots dài</option><option value="combat">Combat boots</option></select></label></div>
+          <div className="form-row" hidden={!hasShoeDetails}><label>Chiều cao gót (cm)<input name="heel" disabled={!hasShoeDetails} type="number" inputMode="decimal" min="0.1" max={30} step="0.1" defaultValue={product?.heel_cm ?? ""} /></label>
+          <label>Kiểu boots<select name="shaft" disabled={!hasShoeDetails} defaultValue={product?.shaft ?? ""}><option value="">Chưa chọn</option><option value="short">Boots ngắn</option><option value="tall">Boots dài</option><option value="combat">Combat boots</option></select></label></div>
           <label>Cỡ<input name="sizes" maxLength={180} defaultValue={product?.sizes ?? ""} placeholder="Ví dụ: EU 35–40" /></label>
           <label>Mô tả ngắn<input name="short_description" maxLength={300} defaultValue={product?.short_description ?? ""} /></label>
           <label>Mô tả chi tiết<textarea name="description" rows={5} maxLength={8000} defaultValue={product?.description ?? ""} /></label>

@@ -18,22 +18,31 @@ export function Admin({ productId }: { productId?: string }) {
   useEffect(() => {
     if (!browserDb) return;
     const db = browserDb;
-    let current = false;
+    let currentUser: string | undefined;
+    let checking = false;
+    let verified = false;
     let ticket = 0;
-    const { data } = db.auth.onAuthStateChange((event, session) => {
-      if (event === "TOKEN_REFRESHED" && current) return;
+    const { data } = db.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user.id;
+      if (user && user === currentUser && (checking || verified)) return;
       const run = ++ticket;
-      current = !!session;
-      if (!session) { setAccess("guest"); return; }
+      currentUser = user;
+      checking = !!user;
+      verified = false;
+      if (!user) { setAccess("guest"); return; }
       setAccess("wait");
       // Run RPC after the auth callback releases its lock.
       setTimeout(async () => {
         if (run !== ticket) return;
         try {
           const { data: allowed, error } = await db.rpc("catalog_is_admin");
-          if (run === ticket) setAccess(error ? "error" : allowed ? "ok" : "denied");
+          if (run !== ticket) return;
+          verified = !error && allowed === true;
+          setAccess(error ? "error" : verified ? "ok" : "denied");
         } catch {
           if (run === ticket) setAccess("error");
+        } finally {
+          if (run === ticket) checking = false;
         }
       }, 0);
     });

@@ -40,9 +40,9 @@ export function Storefront({ products, demo, error, english }: { products: Produ
   const categoryEntries = ["all", "boots", "clothes", "socks", "accessories", ...(products.some((p) => p.category === "best-seller") ? ["best-seller"] : []), ...extraCategories];
   return <>
     <DocumentLanguage english={english} />
-    <header className="site-header"><div className="wrap masthead">
+    <header className="site-header"><div className="wrap masthead store-masthead">
       <Link className="wordmark" href={english ? "/?lang=en" : "/"}>UYENDOAN<span> CHINA</span></Link>
-      <nav aria-label={l("Điều hướng chính", "Main navigation")}>
+      <nav className="store-nav" aria-label={l("Điều hướng chính", "Main navigation")}>
         <a href="#catalog" onClick={() => reset()}>{l("Sản phẩm", "Shop")}</a>
         <a href="#catalog" onClick={() => reset("boots")}>Boots</a>
         <a href="#contact">{l("Liên hệ", "Contact")}</a>

@@ -59,7 +59,12 @@ export function gallery(product: Product) {
   return Array.from(new Set([product.thumbnail_url, ...images.map((item) => item.image_url)].filter(safeImage)));
 }
 
+export function supportsShoeDetails(category: string | null) {
+  return category !== "clothes" && category !== "socks" && category !== "accessories";
+}
+
 export function shoeDetails(product: Product) {
+  if (!supportsShoeDetails(product.category)) return { heel: null, shaft: null };
   const name = searchable(product.name);
   const fallbackHeel = name.match(/(\d+(?:[.,]\d+)?)\s*cm\b/);
   const descriptor = `${name} ${searchable(product.slug).replace(/[-_]+/g, " ")}`;
