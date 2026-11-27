@@ -36,6 +36,7 @@ npm run start
 
 ## Cập nhật giá và ảnh
 
+- Nhập tên tiếng Việt, tên tiếng Anh và mã SKU trong form sản phẩm. Mã SKU xuất hiện trên thẻ sản phẩm và có thể dùng để tìm kiếm. Đường dẫn tự tạo theo tên khi thêm sản phẩm. Với sản phẩm đang có, bấm **Tạo từ tên** nếu muốn đổi đường dẫn.
 - Vào `/admin/products` và đăng nhập. Tìm sản phẩm, chọn **Chỉnh sửa**, nhập giá nguyên theo đồng Việt Nam rồi bấm **Lưu sản phẩm**. Giá để trống hiển thị **Liên hệ báo giá**.
 - Dùng **Thêm ảnh** để chọn nhiều ảnh cùng lúc, tối đa 12 ảnh, mỗi ảnh tối đa 15 MB. Các định dạng nhận là JPG, PNG, WebP và AVIF. Trình duyệt chuyển ảnh sang WebP trước khi tải. Chọn **Làm bìa** trên ảnh muốn hiển thị đầu tiên.
 - Sản phẩm mới lưu dưới dạng bản nháp nếu chưa chọn **Hiển thị trên cửa hàng**. Bỏ chọn ô này để ẩn sản phẩm. Ảnh trong bucket được phục vụ bằng URL công khai. Sản phẩm đã ẩn biến mất khỏi danh mục, còn người có URL ảnh trực tiếp vẫn có thể mở ảnh.

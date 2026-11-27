@@ -76,7 +76,8 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
     const form = new FormData(event.currentTarget);
     const text = (key: string) => String(form.get(key) ?? "").trim();
     const data = {
-      name: name.trim(), slug: slug.trim(), category: text("category"),
+      name: name.trim(), name_en: text("name_en"), sku: text("sku").toUpperCase(),
+      slug: slug.trim(), category: text("category"),
       base_price: text("price") === "" ? null : Number(text("price")),
       short_description: text("short_description"), description: text("description"),
       heel_cm: text("heel") === "" ? null : Number(text("heel")), shaft: text("shaft"), sizes: text("sizes"),
@@ -90,6 +91,10 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
         (data.heel_cm !== null && (!Number.isFinite(data.heel_cm) || data.heel_cm <= 0 || data.heel_cm > 30)) ||
         (data.published && photos.length === 0 && !keepExistingWithoutImages)) {
       setMessage("Kiểm tra tên, đường dẫn, giá và chiều cao gót. Sản phẩm hiển thị cần ít nhất một ảnh.");
+      return;
+    }
+    if (data.sku && !/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(data.sku)) {
+      setMessage("Mã sản phẩm tối đa 40 ký tự. Dùng chữ, số, dấu gạch ngang hoặc gạch dưới.");
       return;
     }
     saving.current = true;
@@ -118,7 +123,11 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
       if (response.error) {
         // A gateway/network response does not establish whether Postgres committed.
         uncertain = !/^[A-Z0-9]{5}$/.test(response.error.code ?? "") || response.status >= 500;
-        if (response.error.code === "23505") throw new Error("Đường dẫn đã được dùng. Hãy chọn đường dẫn khác.");
+        if (response.error.code === "23505") {
+          throw new Error(response.error.message.includes("catalog_products_sku_unique")
+            ? "Mã sản phẩm đã được dùng. Hãy nhập mã khác."
+            : "Đường dẫn đã được dùng. Hãy chọn đường dẫn khác.");
+        }
         if (response.error.code === "40001") throw new Error("Sản phẩm đã được cập nhật ở nơi khác. Hãy mở lại sản phẩm trước khi lưu.");
         if (response.error.code === "42501") throw new Error("Phiên đăng nhập hoặc quyền quản trị không còn hiệu lực.");
         throw new Error("Không lưu được sản phẩm. Kiểm tra dữ liệu và kết nối.");
@@ -153,8 +162,14 @@ export function ProductEditor({ db, product }: { db: SupabaseClient; product?: P
     <form onSubmit={save}>
       <fieldset disabled={busy || unknown} className="editor-grid">
         <section className="panel" aria-label="Thông tin sản phẩm">
-          <label>Tên sản phẩm<input required maxLength={160} value={name} onChange={(e) => { setName(e.target.value); if (!customSlug) setSlug(slugify(e.target.value)); }} /></label>
-          <label>Đường dẫn sản phẩm<input required maxLength={120} value={slug} onChange={(e) => { setCustomSlug(true); setSlug(e.target.value); }} onBlur={() => { if (slug !== product?.slug) setSlug(slugify(slug)); }} /></label>
+          <label>Tên sản phẩm tiếng Việt<input required maxLength={160} value={name} onChange={(e) => { setName(e.target.value); if (!customSlug) setSlug(slugify(e.target.value)); }} /></label>
+          <label>Tên sản phẩm tiếng Anh<input name="name_en" lang="en" maxLength={160} defaultValue={product?.name_en ?? ""} placeholder="Ví dụ: White Tall Boots" /></label>
+          <label>Mã sản phẩm (SKU)<input name="sku" maxLength={40} defaultValue={product?.sku ?? ""} placeholder="Ví dụ: L15B2" autoCapitalize="characters" spellCheck={false} /></label>
+          <div className="slug-fields">
+            <label>Đường dẫn sản phẩm<input required maxLength={120} value={slug} onChange={(e) => { setCustomSlug(true); setSlug(e.target.value); }} onBlur={() => { if (slug !== product?.slug) setSlug(slugify(slug)); }} /></label>
+            <button type="button" className="button outline" disabled={!slugify(name)} onClick={() => { setSlug(slugify(name)); setCustomSlug(true); }}>Tạo từ tên</button>
+          </div>
+          {product && <p className="muted">Đổi đường dẫn sẽ đổi URL chia sẻ của sản phẩm.</p>}
           <div className="form-row"><label>Danh mục<select name="category" value={category} onChange={(event) => setCategory(event.target.value)}>
             {product && !Object.hasOwn(categories, legacyCategory) &&
               <option value={legacyCategory}>{legacyCategory || "Chưa chọn"}</option>}

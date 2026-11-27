@@ -12,6 +12,8 @@ export type Product = {
   id: string | number;
   slug: string;
   name: string;
+  name_en?: string | null;
+  sku?: string | null;
   category: string | null;
   base_price: number | string | null;
   description: string | null;
@@ -30,6 +32,12 @@ export const zalo = "https://zalo.me/0906516896";
 export const facebook = "https://www.facebook.com/uyendoantaobao1688";
 
 export const productFields = "id,slug,name,category,base_price,description,short_description,thumbnail_url,product_images(image_url,sort_order)";
+export const productDetailFields = `${productFields},heel_cm,shaft,sizes`;
+export const localizedProductFields = `${productDetailFields},name_en,sku`;
+
+export function productName(product: Product, english: boolean) {
+  return (english ? product.name_en?.trim() : null) || product.name;
+}
 
 export function searchable(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d");

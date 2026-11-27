@@ -27,6 +27,8 @@ alter table public.products
   add column if not exists heel_cm numeric(4, 1),
   add column if not exists shaft text,
   add column if not exists sizes text,
+  add column if not exists name_en text,
+  add column if not exists sku text,
   add column if not exists revision integer not null default 1,
   alter column base_price drop not null;
 
@@ -47,6 +49,7 @@ end;
 $$;
 
 create unique index if not exists catalog_products_slug_unique on public.products(slug);
+create unique index if not exists catalog_products_sku_unique on public.products(sku) where sku is not null;
 create index if not exists catalog_product_images_product_id on public.product_images(product_id);
 
 create table if not exists public.catalog_admins (
@@ -130,6 +133,8 @@ declare
   requested_slug text := btrim(input->>'slug');
   requested_category text := nullif(btrim(input->>'category'), '');
   product_name text := btrim(input->>'name');
+  english_name text := nullif(btrim(input->>'name_en'), '');
+  requested_sku text := nullif(upper(btrim(input->>'sku')), '');
   price numeric := (input->>'base_price')::numeric;
   heel numeric := (input->>'heel_cm')::numeric;
   visible boolean := coalesce((input->>'published')::boolean, false);
@@ -149,6 +154,8 @@ begin
   end if;
 
   if product_name is null or char_length(product_name) not between 1 and 160
+    or char_length(english_name) > 160
+    or (requested_sku is not null and requested_sku !~ '^[A-Z0-9][A-Z0-9_-]{0,39}$')
     or requested_slug is null or char_length(requested_slug) not between 1 and 120
     or (requested_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' and requested_slug is distinct from old_slug)
     or (coalesce(requested_category, '') not in ('boots', 'clothes', 'heels', 'socks', 'accessories', 'best-seller')
@@ -175,13 +182,15 @@ begin
 
   if target_id is null then
     insert into public.products
-      (name, slug, category, base_price, thumbnail_url, short_description, description, heel_cm, shaft, sizes, published)
-    values (product_name, requested_slug, requested_category, price, coalesce(urls->>0, ''),
+      (name, name_en, sku, slug, category, base_price, thumbnail_url, short_description, description, heel_cm, shaft, sizes, published)
+    values (product_name, english_name, requested_sku, requested_slug, requested_category, price, coalesce(urls->>0, ''),
       nullif(input->>'short_description', ''), nullif(input->>'description', ''), heel,
       nullif(input->>'shaft', ''), nullif(input->>'sizes', ''), visible)
     returning id into target_id;
   else
     update public.products set name = product_name, slug = requested_slug, category = requested_category,
+      name_en = case when input ? 'name_en' then english_name else name_en end,
+      sku = case when input ? 'sku' then requested_sku else sku end,
       base_price = price, thumbnail_url = coalesce(urls->>0, ''),
       short_description = nullif(input->>'short_description', ''), description = nullif(input->>'description', ''),
       heel_cm = heel, shaft = nullif(input->>'shaft', ''), sizes = nullif(input->>'sizes', ''), published = visible,

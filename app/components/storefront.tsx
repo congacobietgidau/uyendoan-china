@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { categories, categoryLabel, facebook, gallery, labels, priceLabel, productCategory, searchable, shoeDetails, zalo, type Product } from "@/lib/catalog";
+import { categories, categoryLabel, facebook, gallery, labels, priceLabel, productCategory, productName, searchable, shoeDetails, zalo, type Product } from "@/lib/catalog";
 import { DocumentLanguage, ProductPhoto } from "./product-photo";
 
 export function Storefront({ products, demo, error, english }: { products: Product[]; demo: boolean; error: boolean; english: boolean }) {
@@ -17,7 +17,7 @@ export function Storefront({ products, demo, error, english }: { products: Produ
   const tokens = searchable(search.trim()).split(/\s+/).filter(Boolean);
   const matching = products.filter((product) => {
     const details = shoeDetails(product);
-    const haystack = searchable([product.name, product.short_description, categoryLabel(productCategory(product)), categoryLabel(productCategory(product), true), product.sizes].join(" "));
+    const haystack = searchable([product.name, product.name_en, product.sku, product.short_description, categoryLabel(productCategory(product)), categoryLabel(productCategory(product), true), product.sizes].join(" "));
     return (category === "all" || productCategory(product) === category) &&
       (!heel || details.heel === Number(heel)) && (!shaft || details.shaft === shaft) &&
       tokens.every((token) => haystack.includes(token));
@@ -73,14 +73,13 @@ export function Storefront({ products, demo, error, english }: { products: Produ
               <label>{l("Kiểu boots", "Boot style")}<select value={shaft} onChange={(event) => setShaft(event.target.value)}><option value="">{l("Mọi kiểu", "Any style")}</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label[Number(english)]}</option>)}</select></label>}
             <label>{l("Sắp xếp", "Sort by")}<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recent">{l("Mới nhất", "Newest")}</option><option value="low">{l("Giá tăng dần", "Price: low to high")}</option><option value="high">{l("Giá giảm dần", "Price: high to low")}</option></select></label>
           </div>
-          {matching.length ? <ul className="product-grid">{matching.map((product, index) => {
-            const { heel: height, shaft: style } = shoeDetails(product);
-            return <li key={product.id}><Link className="product-card" href={`/product/${encodeURIComponent(product.slug)}${english ? "?lang=en" : ""}`}>
+          {matching.length ? <ul className="product-grid">{matching.map((product, index) => (
+            <li key={product.id}><Link className="product-card" href={`/product/${encodeURIComponent(product.slug)}${english ? "?lang=en" : ""}`}>
               <div className="card-photo"><ProductPhoto src={gallery(product)[0]} alt="" sizes="(max-width: 680px) 50vw, (max-width: 960px) 33vw, 25vw" priority={index === 0 && !demo} /></div>
-              <span className="card-category">{style && Object.hasOwn(labels, style) ? labels[style as keyof typeof labels][Number(english)] : categoryLabel(productCategory(product), english)}{height !== null ? ` · ${height} cm` : ""}</span>
-              <h3>{product.name}</h3><p>{priceLabel(product.base_price, english)}</p>
-            </Link></li>;
-          })}</ul> : <div className="empty"><p>{l("Chưa tìm thấy sản phẩm phù hợp.", "No matching products.")}</p><button type="button" className="button outline" onClick={() => reset()}>{l("Xóa bộ lọc", "Clear filters")}</button></div>}
+              {product.sku && <span className="card-sku">{product.sku}</span>}
+              <h3>{productName(product, english)}</h3><p>{priceLabel(product.base_price, english)}</p>
+            </Link></li>
+          ))}</ul> : <div className="empty"><p>{l("Chưa tìm thấy sản phẩm phù hợp.", "No matching products.")}</p><button type="button" className="button outline" onClick={() => reset()}>{l("Xóa bộ lọc", "Clear filters")}</button></div>}
         </>}
       </section>
       <section className="contact-band" id="contact"><div className="wrap contact">

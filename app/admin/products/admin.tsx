@@ -3,12 +3,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { categoryLabel, gallery, priceLabel, productFields, searchable, type Product } from "@/lib/catalog";
+import { categoryLabel, gallery, localizedProductFields, priceLabel, searchable, type Product } from "@/lib/catalog";
 import { browserDb, databaseConfigured } from "@/lib/supabase";
 import { ProductPhoto } from "@/app/components/product-photo";
 import { ProductEditor } from "./editor";
 
-const fields = `${productFields},heel_cm,shaft,sizes,published,revision`;
+const fields = `${localizedProductFields},published,revision`;
 
 export function Admin({ productId }: { productId?: string }) {
   const [access, setAccess] = useState<"wait" | "guest" | "denied" | "ok" | "error">("wait");
@@ -118,14 +118,14 @@ function AdminContent({ db, productId }: { db: SupabaseClient; productId?: strin
   if (result.error) return <div className="notice" role="alert">Chưa tải được dữ liệu. <button type="button" onClick={() => { setResult(null); setRetry((i) => i + 1); }}>Thử lại</button></div>;
   if (productId) return result.products[0] ? <ProductEditor db={db} product={result.products[0]} /> : <p className="notice">Không tìm thấy sản phẩm. <Link href="/admin/products">Về danh sách</Link></p>;
 
-  const matching = result.products.filter((p) => searchable(`${p.name} ${p.slug}`).includes(searchable(search.trim())));
+  const matching = result.products.filter((p) => searchable([p.name, p.name_en, p.sku, p.slug].join(" ")).includes(searchable(search.trim())));
   return <>
     <div className="admin-heading"><div><h1>Quản lý sản phẩm</h1><p>Ảnh, giá, thông số và trạng thái hiển thị.</p></div><Link className="button accent" href="/admin/products/new">Thêm sản phẩm</Link></div>
-    <label className="admin-search">Tìm theo tên hoặc đường dẫn<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+    <label className="admin-search">Tìm theo tên, mã hoặc đường dẫn<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
     <ul className="admin-list">
       {matching.map((p) => <li key={p.id}>
         <div className="admin-photo"><ProductPhoto src={gallery(p)[0]} alt="" sizes="72px" /></div>
-        <div><h2>{p.name}</h2><p>{categoryLabel(p.category)} · {priceLabel(p.base_price)} · {p.published ? "Đang hiển thị" : "Đã ẩn"}</p></div>
+        <div><h2>{p.name}</h2><p>{p.sku && `${p.sku} · `}{categoryLabel(p.category)} · {priceLabel(p.base_price)} · {p.published ? "Đang hiển thị" : "Đã ẩn"}</p></div>
         <Link className="button outline" href={`/admin/products/${encodeURIComponent(String(p.id))}/edit`}>Chỉnh sửa</Link>
       </li>)}
     </ul>

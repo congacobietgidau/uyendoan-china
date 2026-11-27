@@ -52,7 +52,7 @@ async function query(sql, values = []) { return (await db.query(sql, values)).ro
 const save = (data) => query("select public.catalog_save_product($1::jsonb) as id", [JSON.stringify(data)]);
 const pic = "/catalog/boot-dai-15cm-2tang.webp";
 const pic2 = "/catalog/boots-ngan-15cm-2tang-2.webp";
-const draft = { name: "Boots thử", slug: "boots-thu", base_price: 1500000, category: "boots", heel_cm: 15, shaft:"tall", sizes:"EU 36–40", published: false, images: [pic, pic2] };
+const draft = { name: "Boots thử", name_en: "Sample Tall Boots", sku: " l15b2 ", slug: "boots-thu", base_price: 1500000, category: "boots", heel_cm: 15, shaft:"tall", sizes:"EU 36–40", published: false, images: [pic, pic2] };
 const imageInsert = "insert into storage.objects values ($1,$2,$3::jsonb)";
 const object = ["catalog/11111111-1111-4111-8111-111111111111.webp", "product-images", JSON.stringify({mimetype:"image/webp"})];
 
@@ -75,7 +75,11 @@ assert.deepEqual(await query("select public.catalog_is_admin() as allowed"), [{a
 await query(imageInsert, object);
 await assert.rejects(query(imageInsert, [object[0].replace("1111.webp","2222.webp"), object[1], '{"mimetype":"image/svg+xml"}']), {code:"42501"});
 const [{id}] = await save(draft);
-const [{id: clothesId}] = await save({ ...draft, slug:"ao-tap", name:"Áo tập", category:"clothes", images:[] });
+assert.deepEqual(await query("select name_en,sku from products where id = $1",[id]), [{name_en:"Sample Tall Boots",sku:"L15B2"}]);
+await assert.rejects(save({ ...draft, sku:"L15B2", slug:"boots-trung-ma" }), {code:"23505"});
+await assert.rejects(save({ ...draft, sku:"L15 B2", slug:"boots-ma-sai" }), {code:"22023"});
+await assert.rejects(save({ ...draft, name_en:"A".repeat(161), slug:"boots-ten-dai" }), {code:"22023"});
+const [{id: clothesId}] = await save({ ...draft, slug:"ao-tap", name:"Áo tập", name_en: "Training Top", sku:"AT01", category:"clothes", images:[] });
 assert.deepEqual(await query("select category from products where id = $1",[clothesId]), [{category:"clothes"}]);
 assert.equal((await query("select count(*)::int as n from product_images where product_id=$1",[id]))[0].n, 2);
 await assert.rejects(save({ ...draft, id, revision:1, images: [pic, pic] }), {code:"22023"});
@@ -92,8 +96,9 @@ await identity("authenticated", owner);
 await save({ ...draft, id, revision:1, published:true, base_price:1990000, images:[pic2,pic] });
 await assert.rejects(save({ ...draft, id, revision:1, base_price:1 }), {code:"40001"});
 const before = await query("select id from product_images where product_id = $1 order by sort_order",[id]);
-await save({ ...draft, id, revision:2, published:true, base_price:1990000, images:[pic2,pic] });
+await save({ ...draft, name_en:undefined, sku:undefined, id, revision:2, published:true, base_price:1990000, images:[pic2,pic] });
 assert.deepEqual(await query("select id from product_images where product_id = $1 order by sort_order",[id]), before);
+assert.deepEqual(await query("select name_en,sku from products where id = $1",[id]), [{name_en:"Sample Tall Boots",sku:"L15B2"}]);
 await save({ id:"1", revision:1, name:"Mẫu cũ", slug:"mau-cu", category:"legacy", base_price:null, images:["https://example.com/legacy.jpg"], published:true });
 await save({ id:"2", revision:1, name:"Legacy with no image", slug:"legacy-no-image", base_price:150000, images:[], published:true });
 await assert.rejects(save({ id:"3", revision:1, name:"Legacy hidden", slug:"legacy-hidden", base_price:150000, images:[], published:true }), {code:"22023"});

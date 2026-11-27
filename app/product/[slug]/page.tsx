@@ -4,15 +4,16 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Gallery } from "@/app/components/gallery";
 import { DocumentLanguage } from "@/app/components/product-photo";
-import { categoryLabel, facebook, gallery, labels, priceLabel, productCategory, shoeDetails, zalo } from "@/lib/catalog";
+import { categoryLabel, facebook, gallery, labels, priceLabel, productCategory, productName, shoeDetails, zalo } from "@/lib/catalog";
 import { readCatalog } from "@/lib/read-catalog";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> };
 const readProduct = cache((slug: string) => readCatalog(slug));
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { products: [product] } = await readProduct((await params).slug);
-  return product ? { title: product.name, description: product.short_description || undefined } : { title: "Sản phẩm" };
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, { lang }] = await Promise.all([params, searchParams]);
+  const { products: [product] } = await readProduct(slug);
+  return product ? { title: productName(product, lang === "en"), description: product.short_description || undefined } : { title: lang === "en" ? "Product" : "Sản phẩm" };
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {
@@ -33,10 +34,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
     <main className="wrap detail" id="main">
       <nav aria-label={l("Đường dẫn", "Breadcrumb")} className="breadcrumb"><Link href={`${home}#catalog`}>{l("Bộ sưu tập", "The collection")}</Link><span>{categoryLabel(productCategory(product), english)}</span></nav>
       <div className="detail-grid">
-        <Gallery key={slug} images={gallery(product)} name={product.name} english={english} />
+        <Gallery key={slug} images={gallery(product)} name={productName(product, english)} english={english} />
         <section className="detail-copy">
-          <p className="kicker">{categoryLabel(productCategory(product), english)}</p>
-          <h1>{product.name}</h1>
+          {product.sku && <p className="kicker">{product.sku}</p>}
+          <h1>{productName(product, english)}</h1>
           <p className="detail-price">{priceLabel(product.base_price, english)}</p>
           {demo && <p className="notice">{l("Mẫu xem trước", "Preview product")}</p>}
           {product.short_description && <p>{product.short_description}</p>}
