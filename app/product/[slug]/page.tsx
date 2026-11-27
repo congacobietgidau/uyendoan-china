@@ -1,208 +1,55 @@
-"use client";
-
-import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatPrice, getProductBySlug } from "@/data/products";
+import { cache } from "react";
+import { Gallery } from "@/app/components/gallery";
+import { DocumentLanguage } from "@/app/components/product-photo";
+import { categoryLabel, facebook, gallery, labels, priceLabel, productCategory, shoeDetails, zalo } from "@/lib/catalog";
+import { readCatalog } from "@/lib/read-catalog";
 
-export default function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = React.use(params);
-  const product = getProductBySlug(slug);
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ lang?: string }> };
+const readProduct = cache((slug: string) => readCatalog(slug));
 
-  if (!product) {
-    notFound();
-  }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { products: [product] } = await readProduct((await params).slug);
+  return product ? { title: product.name, description: product.short_description || undefined } : { title: "Sản phẩm" };
+}
 
-  const [activeImage, setActiveImage] = React.useState(product.images[0]);
-
-  const [selectedOptions, setSelectedOptions] = React.useState<
-    Record<string, string>
-  >(
-    Object.fromEntries(
-      product.optionGroups.map((group) => [
-        group.key,
-        group.values[0]?.id ?? "",
-      ])
-    )
-  );
-
-  const selectedPrices = product.optionGroups.flatMap((group) => {
-    const selectedId = selectedOptions[group.key];
-    const match = group.values.find((item) => item.id === selectedId);
-    return match ? [match.price] : [];
-  });
-
-  const displayedPrice =
-    selectedPrices.length > 0 ? Math.max(...selectedPrices) : product.basePrice;
-
-  return (
-    <div
-      className="min-h-screen bg-white text-black"
-      style={{ fontFamily: "'Be Vietnam Pro', Arial, sans-serif" }}
-    >
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap');`}</style>
-
-      <header className="border-b border-black bg-white sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="text-2xl md:text-4xl font-black uppercase leading-none"
-          >
-            UYENDOAN CHINA
-          </Link>
-
-          <Link
-            href="/"
-            className="text-sm font-semibold uppercase border border-black px-4 py-2 hover:bg-black hover:text-white transition"
-          >
-            Quay lại
-          </Link>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-12">
-        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 items-start">
-          <div>
-            <div className="lg:hidden flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 mb-4">
-              {product.images.map((image) => (
-                <div
-                  key={image}
-                  className="min-w-full snap-center border border-black bg-neutral-100 aspect-[4/5] overflow-hidden"
-                >
-                  <img
-                    src={image}
-                    alt={product.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="hidden lg:grid grid-cols-[96px_1fr] gap-4">
-              <div className="flex flex-col gap-3">
-                {product.images.map((image) => (
-                  <button
-                    key={image}
-                    type="button"
-                    onClick={() => setActiveImage(image)}
-                    className={`border aspect-[4/5] overflow-hidden transition ${
-                      activeImage === image
-                        ? "border-black"
-                        : "border-neutral-300"
-                    }`}
-                  >
-                    <img
-                      src={image}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <div className="border border-black bg-neutral-100 aspect-[4/5] overflow-hidden">
-                <img
-                  src={activeImage}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:sticky lg:top-28">
-            <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-neutral-500 mb-2">
-              {product.category}
-            </div>
-
-            <h1 className="text-3xl md:text-5xl font-black uppercase leading-none mb-4">
-              {product.name}
-            </h1>
-
-            <div className="text-2xl md:text-3xl font-black mb-5">
-              {formatPrice(displayedPrice)}
-            </div>
-
-            <p className="text-base leading-7 text-neutral-700 mb-8">
-              {product.shortDescription}
-            </p>
-
-            <div className="space-y-6 mb-8">
-              {product.optionGroups.map((group) => (
-                <div key={group.key}>
-                  <div className="text-sm font-bold uppercase tracking-[0.12em] mb-3">
-                    {group.label}
-                  </div>
-
-                  <div className="flex flex-wrap gap-3">
-                    {group.values.map((value) => {
-                      const isActive = selectedOptions[group.key] === value.id;
-
-                      return (
-                        <button
-                          key={value.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedOptions((prev) => ({
-                              ...prev,
-                              [group.key]: value.id,
-                            }))
-                          }
-                          className="px-4 py-3 border text-sm font-semibold transition"
-                          style={{
-                            borderColor: "#111111",
-                            background: isActive ? "#111111" : "#ffffff",
-                            color: isActive ? "#ffffff" : "#111111",
-                          }}
-                        >
-                          <span>{value.label}</span>
-                          <span className="block text-[11px] opacity-80 mt-1">
-                            {formatPrice(value.price)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-3 mb-8">
-              <a
-                href="https://zalo.me/0906516896"
-                target="_blank"
-                rel="noreferrer"
-                className="px-6 py-3 bg-black text-white text-sm font-bold uppercase tracking-[0.12em]"
-              >
-                Nhắn Zalo
-              </a>
-
-              <a
-                href="https://facebook.com/yourpage"
-                target="_blank"
-                rel="noreferrer"
-                className="px-6 py-3 border border-black text-sm font-bold uppercase tracking-[0.12em]"
-              >
-                Nhắn Facebook
-              </a>
-            </div>
-
-            <div className="border-t border-black pt-6">
-              <div className="text-sm font-bold uppercase tracking-[0.12em] mb-3">
-                Mô tả sản phẩm
-              </div>
-
-              <p className="text-base leading-7 text-neutral-700">
-                {product.description}
-              </p>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
+export default async function ProductPage({ params, searchParams }: Props) {
+  const [{ slug }, { lang }] = await Promise.all([params, searchParams]);
+  const english = lang === "en";
+  const l = (vi: string, en: string) => english ? en : vi;
+  const home = english ? "/?lang=en" : "/";
+  const { products: [product], error, demo } = await readProduct(slug);
+  if (error) return <main className="wrap empty" id="main"><h1>{l("Tạm thời chưa tải được sản phẩm", "Product temporarily unavailable")}</h1><Link href={home}>{l("Về trang chủ", "Back to home")}</Link></main>;
+  if (!product) notFound();
+  const { heel, shaft } = shoeDetails(product);
+  const kind = shaft && Object.hasOwn(labels, shaft) ? labels[shaft as keyof typeof labels][Number(english)] : null;
+  return <>
+    <DocumentLanguage english={english} />
+    <header className="site-header"><div className="wrap masthead"><Link className="wordmark" href={home}>UYENDOAN<span> CHINA</span></Link>
+      <Link className="language" href={`/product/${encodeURIComponent(slug)}${english ? "" : "?lang=en"}`} hrefLang={english ? "vi" : "en"} aria-label={english ? "Tiếng Việt" : "English"}>{english ? "VI" : "EN"}</Link>
+    </div></header>
+    <main className="wrap detail" id="main">
+      <nav aria-label={l("Đường dẫn", "Breadcrumb")} className="breadcrumb"><Link href={`${home}#catalog`}>{l("Bộ sưu tập", "The collection")}</Link><span>{categoryLabel(productCategory(product), english)}</span></nav>
+      <div className="detail-grid">
+        <Gallery key={slug} images={gallery(product)} name={product.name} english={english} />
+        <section className="detail-copy">
+          <p className="kicker">{categoryLabel(productCategory(product), english)}</p>
+          <h1>{product.name}</h1>
+          <p className="detail-price">{priceLabel(product.base_price, english)}</p>
+          {demo && <p className="notice">{l("Mẫu xem trước", "Preview product")}</p>}
+          {product.short_description && <p>{product.short_description}</p>}
+          {(heel !== null || kind || product.sizes) && <dl className="specs">
+            {heel !== null && <div><dt>{l("Chiều cao gót", "Heel height")}</dt><dd>{heel} cm</dd></div>}
+            {kind && <div><dt>{l("Kiểu boots", "Boot style")}</dt><dd>{kind}</dd></div>}
+            {product.sizes && <div><dt>{l("Cỡ", "Sizes")}</dt><dd>{product.sizes}</dd></div>}
+          </dl>}
+          <div className="actions detail-order"><a className="button accent" href={zalo} target="_blank" rel="noreferrer">{l("Đặt qua Zalo", "Order via Zalo")}</a><a className="button outline" href={facebook} target="_blank" rel="noreferrer">Facebook</a></div>
+          <details className="fit-help"><summary>{l("Hướng dẫn chọn cỡ", "Sizing help")}</summary><p>{l("Đứng trên giấy, đánh dấu điểm xa nhất của gót và ngón dài nhất. Đo cả hai chân và gửi số đo lớn hơn (cm) cùng tên mẫu cho shop để được tư vấn.", "Stand on paper and mark your heel and longest toe. Measure both feet and send the larger measurement (cm) and the product name to the shop.")}</p></details>
+          {product.description && product.description !== product.short_description && <div className="description"><h2>{l("Mô tả sản phẩm", "Description")}</h2><p>{product.description}</p></div>}
+        </section>
+      </div>
+    </main>
+  </>;
 }

@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Uyendoan China
 
-## Getting Started
+Cửa hàng boots, giày cao gót và phụ kiện cho dancer. Khách xem danh mục và liên hệ đặt hàng qua Zalo hoặc Facebook. Trang quản trị dùng Supabase Auth, PostgreSQL và Storage.
 
-First, run the development server:
+## Xem thử trên máy
 
-```bash
+Cần Node.js 22 LTS trở lên và npm. Trong thư mục dự án, chạy:
+
+```powershell
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở [trang chủ cục bộ](http://localhost:3000). Khi chưa cấu hình Supabase, chế độ phát triển hiển thị danh mục xem trước bằng ảnh có sẵn của shop. Mẫu xem trước không ghi vào cơ sở dữ liệu. Có thể đặt `CATALOG_DEMO=1` để bật rõ ràng cho môi trường xem thử.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Kết nối Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Xác nhận đúng dự án Supabase đang dùng và sao lưu cơ sở dữ liệu. Dùng một bản thử trước khi cập nhật môi trường đang phục vụ khách, vì migration thay các chính sách RLS của hai bảng danh mục.
+2. Chạy [supabase/catalog.sql](supabase/catalog.sql) trong SQL Editor. Migration giữ sản phẩm và đường dẫn cũ, bổ sung trạng thái, thông số và quyền ghi. Nếu có slug trùng, giao dịch dừng và cần đối chiếu hai sản phẩm trước khi sửa đường dẫn.
+3. Tạo hoặc xác nhận tài khoản email/mật khẩu trong **Authentication → Users**. Lấy UID của tài khoản được chỉ định quản trị rồi cấp quyền trong SQL Editor:
 
-## Learn More
+```sql
+insert into public.catalog_admins (user_id)
+values ('UID_CUA_TAI_KHOAN_QUAN_TRI')
+on conflict do nothing;
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Sao chép [.env.example](.env.example) thành `.env.local` và điền Project URL cùng Publishable Key. Với cấu hình cũ, `NEXT_PUBLIC_SUPABASE_ANON_KEY` cũng được hỗ trợ. Nhập cùng hai biến công khai ở môi trường hosting trước khi build. Để `CATALOG_DEMO` trống khi dùng dữ liệu thật.
+5. Build, chạy và kiểm tra luồng xác thực, ảnh và giá trên môi trường đích.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+npm run lint
+npm run build
+npm run start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Cập nhật giá và ảnh
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Vào `/admin/products` và đăng nhập. Tìm sản phẩm, chọn **Chỉnh sửa**, nhập giá nguyên theo đồng Việt Nam rồi bấm **Lưu sản phẩm**. Giá để trống hiển thị **Liên hệ báo giá**.
+- Dùng **Thêm ảnh** để chọn nhiều ảnh cùng lúc, tối đa 12 ảnh, mỗi ảnh tối đa 15 MB. Các định dạng nhận là JPG, PNG, WebP và AVIF. Trình duyệt chuyển ảnh sang WebP trước khi tải. Chọn **Làm bìa** trên ảnh muốn hiển thị đầu tiên.
+- Sản phẩm mới lưu dưới dạng bản nháp nếu chưa chọn **Hiển thị trên cửa hàng**. Bỏ chọn ô này để ẩn sản phẩm. Ảnh trong bucket được phục vụ bằng URL công khai. Sản phẩm đã ẩn biến mất khỏi danh mục, còn người có URL ảnh trực tiếp vẫn có thể mở ảnh.
+- **Bỏ ảnh** gỡ liên kết khỏi sản phẩm khi lưu. File gốc trong Storage được giữ để tránh ảnh hưởng các đường dẫn đang được dùng ở nơi khác.
+- Nếu báo bản ghi vừa thay đổi, mở lại sản phẩm để lấy phiên bản mới. Nếu hệ thống báo chưa xác nhận được kết quả lưu, kiểm tra danh sách trước khi thử lại.
